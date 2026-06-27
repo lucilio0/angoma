@@ -1,0 +1,127 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String      @id @default(cuid())
+  username            String      @unique
+  fullName            String
+  whatsapp            String
+  password            String
+  role                Role        @default(CONSUMER)
+  isVerified          Boolean     @default(false)
+  isBlocked           Boolean     @default(false)
+  createdAt           DateTime    @default(now())
+  products            Product[]
+  favoritos           Favorito[]
+  avaliacoesFeitas    Avaliacao[] @relation("AvaliacaoFeita")
+  avaliacoesRecebidas Avaliacao[] @relation("AvaliacaoRecebida")
+  denunciasFeitas     Denuncia[]
+  notificacoes        Notificacao[]
+}
+
+model Category {
+  id       String    @id @default(cuid())
+  name     String
+  slug     String    @unique
+  icon     String?
+  products Product[]
+}
+
+model Product {
+  id           String         @id @default(cuid())
+  title        String
+  description  String
+  price        Float
+  district     String
+  neighborhood String
+  whatsapp     String
+  views        Int            @default(0)
+  status       ProductStatus  @default(ACTIVE)
+  isBoosted    Boolean        @default(false)
+  boostedAt    DateTime?
+  userId       String
+  categoryId   String
+  createdAt    DateTime       @default(now())
+  user         User           @relation(fields: [userId], references: [id])
+  category     Category       @relation(fields: [categoryId], references: [id])
+  images       ProductImage[]
+  favoritos    Favorito[]
+  denuncias    Denuncia[]
+  notificacoes Notificacao[]
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  url       String
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+}
+
+model Favorito {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+  product   Product  @relation(fields: [productId], references: [id])
+
+  @@unique([userId, productId])
+}
+
+model Avaliacao {
+  id         String   @id @default(cuid())
+  estrelas   Int
+  comentario String?
+  userId     String
+  vendedorId String
+  createdAt  DateTime @default(now())
+  user       User     @relation("AvaliacaoFeita", fields: [userId], references: [id])
+  vendedor   User     @relation("AvaliacaoRecebida", fields: [vendedorId], references: [id])
+
+  @@unique([userId, vendedorId])
+}
+
+model Denuncia {
+  id        String    @id @default(cuid())
+  productId String
+  userId    String
+  motivo    String
+  createdAt DateTime @default(now())
+  product   Product   @relation(fields: [productId], references: [id])
+  user      User      @relation(fields: [userId], references: [id])
+
+  @@unique([userId, productId])
+}
+
+model Notificacao {
+  id        String           @id @default(cuid())
+  userId    String
+  productId String
+  tipo      NotificacaoTipo
+  lida      Boolean          @default(false)
+  createdAt DateTime         @default(now())
+  user      User             @relation(fields: [userId], references: [id])
+  product   Product          @relation(fields: [productId], references: [id])
+}
+
+enum Role {
+  CONSUMER
+  SELLER
+  ADMIN
+}
+
+enum ProductStatus {
+  ACTIVE
+  INACTIVE
+  PENDING
+}
+
+enum NotificacaoTipo {
+  FAVORITO
+}
